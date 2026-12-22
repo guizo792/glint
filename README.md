@@ -2,7 +2,7 @@
 
 A fast keyboard launcher for Windows 11. Press a hotkey, type a few letters, press Enter. It finds apps, files, folders, settings pages and open windows anywhere on your PC, learns what you pick, and sends nothing over the network.
 
-![Glint finding files, doing math and learning what you pick](assets/glint-demo.gif)
+![Glint finding files, showing actions, doing math and running commands](assets/glint-demo.gif)
 
 **[Try it in your browser](https://guizo792.github.io/glint/)**: a live demo on made-up files, plus install steps and a short FAQ.
 
