@@ -4,10 +4,12 @@
   import * as api from "./api";
   import type { Action, Item } from "./api";
   import { setLanguage, t } from "./i18n";
+  import Icon from "./Icon.svelte";
 
   const ROW = 46;
-  const INPUT = 54;
-  const FOOTER = 30;
+  const INPUT = 60;
+  const LIST_PADDING = 12;
+  const FOOTER = 34;
   const MAX_VISIBLE = 8;
   const FUZZY_DELAY_MS = 120;
 
@@ -18,6 +20,7 @@
   let menu = $state<{ item: Item; index: number } | null>(null);
   let confirming = $state<string | null>(null);
   let error = $state<string | null>(null);
+  let altHeld = $state(false);
   let input: HTMLInputElement;
   let listEl = $state<HTMLUListElement>();
   let generation = 0;
@@ -32,7 +35,8 @@
   function resize() {
     const rows = menu ? menu.item.actions.length : items.length;
     const showEmpty = !menu && rows === 0 && query.trim() !== "";
-    const body = showEmpty ? ROW : Math.min(rows, MAX_VISIBLE) * ROW;
+    const list = rows > 0 ? Math.min(rows, MAX_VISIBLE) * ROW + LIST_PADDING : 0;
+    const body = showEmpty ? ROW : list;
     const footer = rows > 0 || error ? FOOTER : 0;
     const errorRow = error ? 34 : 0;
     api.setHeight(INPUT + body + footer + errorRow);
@@ -135,6 +139,7 @@
 
   function onKeydown(e: KeyboardEvent) {
     const ctrl = e.ctrlKey;
+    altHeld = e.altKey;
     if (e.key === "ArrowDown" || (ctrl && (e.key === "j" || e.key === "n"))) {
       e.preventDefault();
       move(1);
@@ -219,16 +224,13 @@
     return t(action);
   }
 
-  const glyphs: Record<string, string> = {
-    command: "⚡", setting: "⚙", window: "▣", clipboard: "📋", calc: "=", web: "🌐", extension: "✦", content: "🔎",
-  };
-
   async function loadSettings() {
     const settings = await api.getSettings();
     setLanguage(settings.config.language);
     rememberSecs = settings.config.remember_query_secs;
     tracing = settings.trace;
     api.applyAppearance(settings);
+    document.documentElement.dataset.glass = settings.glass;
   }
 
   onMount(() => {
@@ -252,7 +254,10 @@
       }),
       listen("config-changed", loadSettings),
     ];
-    const onBlur = () => (hiddenAt = Date.now());
+    const onBlur = () => {
+      hiddenAt = Date.now();
+      altHeld = false;
+    };
     window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("blur", onBlur);
@@ -262,7 +267,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="launcher" onkeydown={onKeydown}>
+<div class="launcher" onkeydown={onKeydown} onkeyup={(e) => (altHeld = e.altKey)}>
   <div class="bar">
   <input
     bind:this={input}
@@ -288,8 +293,10 @@
     aria-label={t("settingsShort")}
     title={`${t("settingsShort")} (Ctrl+,)`}
     onmousedown={keepFocus}
-    onclick={() => api.openSettings()}>⚙</button
+    onclick={() => api.openSettings()}
   >
+    <Icon name="setting" />
+  </button>
   </div>
 
   {#if menu}
@@ -317,7 +324,7 @@
             {#if icons[item.key]}
               <img src={icons[item.key]} alt="" width="26" height="26" />
             {:else}
-              <span aria-hidden="true">{glyphs[item.kind] ?? "•"}</span>
+              <Icon name={item.kind} />
             {/if}
           </span>
           <span class="text">
@@ -328,8 +335,8 @@
               <span class="subtitle" dir="auto">{item.subtitle}</span>
             {/if}
           </span>
-          {#if item.pinned}<span class="badge" aria-label={t("pin")}>📌</span>{/if}
-          {#if i < 9}<span class="badge">Alt+{i + 1}</span>{/if}
+          {#if item.pinned}<span class="badge" role="img" aria-label={t("pin")}><Icon name="pin" size={14} /></span>{/if}
+          {#if altHeld && i < 9}<span class="badge">Alt+{i + 1}</span>{/if}
         </li>
       {/each}
     </ul>
@@ -366,18 +373,27 @@
     height: 100vh;
     overflow: hidden;
   }
+  /* The thin bright edge of the glass. Windows rounds the window itself by the same 8px. */
+  .launcher::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    border: 1px solid var(--glass-edge, var(--border));
+    border-radius: 8px;
+    pointer-events: none;
+  }
   .bar {
     flex: none;
     display: flex;
     align-items: center;
-    height: 54px;
+    height: 60px;
   }
   input {
     flex: 1;
     min-width: 0;
-    height: 54px;
+    height: 60px;
     padding: 0 8px 0 20px;
-    font-size: 20px;
+    font-size: 22px;
     background: transparent;
     border: 0;
     outline: 0;
@@ -386,9 +402,10 @@
     flex: none;
     width: 36px;
     height: 36px;
+    display: grid;
+    place-items: center;
     margin-right: 12px;
-    font-size: 18px;
-    line-height: 1;
+    padding: 0;
     color: var(--text-dim);
     background: transparent;
     border: 0;
@@ -406,12 +423,16 @@
     flex: 1;
     min-height: 0;
     margin: 0;
-    padding: 0 6px;
+    padding: 6px;
     list-style: none;
     overflow-y: auto;
-    border-top: 1px solid var(--border);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    /* A shadow, not a border: a border would take a pixel from the rows and force a scrollbar. */
+    box-shadow: 0 -1px var(--border);
   }
   li {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -423,13 +444,22 @@
   li[aria-selected="true"] {
     background: var(--selected);
   }
+  li[aria-selected="true"]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    width: 3px;
+    height: 18px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
   .icon {
     flex: none;
     width: 26px;
     height: 26px;
     display: grid;
     place-items: center;
-    font-size: 17px;
+    color: var(--text-dim);
   }
   .text {
     flex: 1;
@@ -479,14 +509,13 @@
   }
   .footer {
     flex: none;
-    height: 30px;
+    height: 34px;
     display: flex;
     align-items: center;
     gap: 16px;
     padding: 0 20px;
     font-size: 12px;
     color: var(--text-dim);
-    border-top: 1px solid var(--border);
   }
   .footer button {
     margin: 0 -8px;

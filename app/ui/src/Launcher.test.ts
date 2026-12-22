@@ -278,4 +278,44 @@ describe("Launcher", () => {
     await waitFor(() => expect(api.search.mock.calls.length).toBeGreaterThan(before));
     expect(input.value).toBe("a");
   });
+
+  it("shows the Alt+number hints only while Alt is held, and drops them when focus leaves", async () => {
+    const input = await setup();
+    await type(input, "a");
+    await results(3);
+    expect(screen.queryByText("Alt+1")).toBeNull();
+    await fireEvent.keyDown(input, { key: "Alt", altKey: true });
+    expect(screen.getByText("Alt+1")).toBeTruthy();
+    await fireEvent.keyUp(input, { key: "Alt", altKey: false });
+    expect(screen.queryByText("Alt+1")).toBeNull();
+    // Alt+Tab away: the key is released in another window, so no keyup arrives here.
+    await fireEvent.keyDown(input, { key: "Alt", altKey: true });
+    await fireEvent.blur(window);
+    expect(screen.queryByText("Alt+1")).toBeNull();
+  });
+
+  it("draws an icon, not an emoji, for every kind without a real Windows icon", async () => {
+    const kinds = ["command", "setting", "window", "clipboard", "calc", "web", "extension", "content"];
+    const input = await setup(kinds.map((kind) => item(kind, { kind, pinned: true })));
+    await type(input, "x");
+    await results(kinds.length);
+    const shapes = [...document.querySelectorAll("li .icon svg")].map((svg) => svg.innerHTML);
+    expect(new Set(shapes).size).toBe(kinds.length);
+    expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+    expect(screen.getAllByRole("img", { name: "Pin" })).toHaveLength(kinds.length);
+  });
+
+  it("follows the kind of glass Windows draws, including changes while running", async () => {
+    for (const glass of ["frosted", "clear", "none"]) {
+      api.getSettings.mockResolvedValue({
+        config: { language: "en", remember_query_secs: 0 },
+        trace: false,
+        user_css: "",
+        glass,
+      });
+      if (glass === "frosted") await setup();
+      else handlers["config-changed"]({ payload: null });
+      await waitFor(() => expect(document.documentElement.dataset.glass).toBe(glass));
+    }
+  });
 });

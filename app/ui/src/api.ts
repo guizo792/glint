@@ -41,6 +41,7 @@ export interface Settings {
   version: string;
   user_css: string;
   trace: boolean;
+  glass: "none" | "clear" | "frosted";
 }
 
 export interface Installed {

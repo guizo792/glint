@@ -4,6 +4,7 @@
 pub mod apps;
 pub mod autostart;
 pub mod clipboard;
+pub mod glass;
 pub mod icons;
 pub mod shell;
 pub mod system;

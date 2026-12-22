@@ -12,6 +12,7 @@ use glint_core::live::{watch, Live};
 use glint_core::store::Store;
 use glint_core::walk::{WalkConfig, DEFAULT_EXCLUDES};
 use glint_ext::{Effect, Host, Installed};
+use glint_win::glass::{self, Glass};
 use glint_win::{apps, autostart, clipboard, icons, shell, windows_list};
 use serde::Serialize;
 use std::collections::hash_map::DefaultHasher;
@@ -132,6 +133,8 @@ struct State {
     icon_cache: Mutex<HashMap<String, String>>,
     /// Newest search the UI asked for. Older ones still queued are skipped, not computed.
     latest_search: Arc<std::sync::atomic::AtomicU64>,
+    /// What Windows currently draws behind the search window.
+    glass: Mutex<Glass>,
 }
 
 fn build_engine(
@@ -186,6 +189,14 @@ fn apply_config(app: &AppHandle, state: &State) {
     );
     state.extensions.set_enabled(&config.enabled_extensions);
     register_hotkey(app, state, &config.hotkey);
+    // The glass takes its light or dark tone from the window's theme, so it has to follow ours.
+    if let Some(window) = launcher(app) {
+        let _ = window.set_theme(match config.theme.as_str() {
+            "light" => Some(tauri::Theme::Light),
+            "dark" => Some(tauri::Theme::Dark),
+            _ => None,
+        });
+    }
     // A test run with its own data folder must not touch the real autostart entry.
     if std::env::var_os("GLINT_DATA_DIR").is_none() {
         if let Ok(exe) = std::env::current_exe() {
@@ -285,12 +296,25 @@ fn create_launcher(app: &AppHandle) -> tauri::Result<()> {
             .visible(false)
             .resizable(false)
             .shadow(true)
-            .background_color(tauri::window::Color(30, 31, 38, 255))
+            .transparent(true)
             .additional_browser_args(&webview_args());
     if let Some(dir) = webview_data_dir() {
         builder = builder.data_directory(dir);
     }
-    builder.build().map(drop)
+    builder.build()?;
+    update_glass(app, false);
+    let app = app.clone();
+    glass::watch_energy_saver(move |on| update_glass(&app, on));
+    Ok(())
+}
+
+/// Match the glass to energy saver, and tell the page which kind it is now sitting on.
+fn update_glass(app: &AppHandle, energy_saver: bool) {
+    let Some(hwnd) = launcher(app).and_then(|w| w.hwnd().ok()) else {
+        return;
+    };
+    *app.state::<State>().glass.lock().unwrap() = glass::apply(hwnd.0, energy_saver);
+    let _ = app.emit("config-changed", ());
 }
 
 fn launcher(app: &AppHandle) -> Option<WebviewWindow> {
@@ -615,6 +639,8 @@ struct Settings {
     version: &'static str,
     user_css: String,
     trace: bool,
+    /// What is behind the search window: none, clear or frosted.
+    glass: &'static str,
 }
 
 #[tauri::command]
@@ -630,6 +656,7 @@ fn get_settings(state: tauri::State<'_, State>) -> Settings {
         user_css: std::fs::read_to_string(state.paths.config_dir.join("theme.css"))
             .unwrap_or_default(),
         trace: std::env::var_os("GLINT_TRACE").is_some(),
+        glass: state.glass.lock().unwrap().name(),
     }
 }
 
@@ -894,6 +921,7 @@ fn main() {
         index_status: RwLock::new("Starting".to_string()),
         icon_cache: Mutex::new(HashMap::new()),
         latest_search: Arc::default(),
+        glass: Mutex::new(Glass::None),
     };
 
     let mut builder = tauri::Builder::default();
