@@ -38,6 +38,33 @@ $("theme-toggle").addEventListener("click", () => {
 
 // ---- Rendering --------------------------------------------------------------------------
 
+/** The app's own line icons (app/ui/src/Icon.svelte), for rows without a real Windows icon. */
+const LINE_ICONS = {
+  command: "M13 3 5 14h6l-1 7 8-11h-6z",
+  setting: "M4 7h9m4 0h3M4 17h3m4 0h9M13 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
+  window: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 9h18",
+  clipboard: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 3h6v4H9zM9 12h6M9 16h4",
+  calc: "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01",
+  web: "M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18",
+  extension: "M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z",
+  content: "M4 11a7 7 0 1 0 14 0 7 7 0 1 0-14 0M16 16l5 5M8 9.5h6M8 12.5h4",
+  pin: "M9 3h6l-1 6 4 4H6l4-4zM12 13v8",
+};
+
+function lineIcon(name, size = 20) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "line-icon");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", size);
+  svg.setAttribute("height", size);
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", LINE_ICONS[name]);
+  svg.append(path);
+  return svg;
+}
+gear.append(lineIcon("setting"));
+
 function highlight(el, text, ranges) {
   const marks = [...(ranges ?? [])].sort((a, b) => a[0] - b[0]);
   let at = 0;
@@ -60,7 +87,8 @@ function rowEl(row, i, selected, badge) {
   const icon = document.createElement("span");
   icon.className = "icon";
   icon.setAttribute("aria-hidden", "true");
-  icon.textContent = row.icon ?? "";
+  if (LINE_ICONS[row.icon]) icon.append(lineIcon(row.icon));
+  else icon.textContent = row.icon ?? "";
   const text = document.createElement("span");
   text.className = "text";
   const title = document.createElement("span");
@@ -77,13 +105,14 @@ function rowEl(row, i, selected, badge) {
   if (row.pinned) {
     const pin = document.createElement("span");
     pin.className = "badge";
-    pin.textContent = "📌";
+    pin.append(lineIcon("pin", 14));
+    pin.setAttribute("role", "img");
     pin.setAttribute("aria-label", "Pinned");
     li.append(pin);
   }
   if (badge) {
     const b = document.createElement("span");
-    b.className = "badge";
+    b.className = "badge alt-hint";
     b.textContent = badge;
     li.append(b);
   }
@@ -197,7 +226,7 @@ function runAction(action, row) {
     case "open": runRow(row, input.value); return;
     case "pin":
       if (memory.pinned.has(it.id)) { memory.pinned.delete(it.id); say(`Unpinned ${it.name}.`); }
-      else { memory.pinned.add(it.id); say(`📌 Pinned ${it.name}. Pinned items show first when the bar is empty. Press Esc to see.`); }
+      else { memory.pinned.add(it.id); say(`Pinned ${it.name}. Pinned items show first when the bar is empty. Press Esc to see.`); }
       break;
     case "hide": memory.hidden.add(it.id); say(`Hidden ${it.name} from results.`); break;
     case "copy_path": say(`✓ Copied the path: ${it.dir ? `${it.dir}\\${it.name}` : it.name}`); break;
@@ -235,9 +264,15 @@ function openPop() { pop.hidden = false; gear.setAttribute("aria-expanded", "tru
 function closePop() { pop.hidden = true; gear.setAttribute("aria-expanded", "false"); }
 gear.addEventListener("mousedown", (e) => e.preventDefault());
 gear.addEventListener("click", () => (pop.hidden ? openPop() : closePop()));
-document.addEventListener("click", (e) => { if (!pop.hidden && !pop.contains(e.target) && e.target !== gear) closePop(); });
+document.addEventListener("click", (e) => { if (!pop.hidden && !pop.contains(e.target) && !gear.contains(e.target)) closePop(); });
 
 // ---- Keyboard ---------------------------------------------------------------------------
+
+// As in the app, the Alt+number hints show only while Alt is held.
+const showAltHints = (on) => win.classList.toggle("alt-held", on);
+input.addEventListener("keydown", (e) => showAltHints(e.altKey));
+input.addEventListener("keyup", (e) => showAltHints(e.altKey));
+input.addEventListener("blur", () => showAltHints(false));
 
 function move(delta) {
   const total = menu ? menu.actions.length : rows.length;

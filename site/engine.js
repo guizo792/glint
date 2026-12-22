@@ -298,7 +298,7 @@ export function search(input, memory) {
 function calcRow(answer, text) {
   return {
     id: "calc", kind: "calc", title: answer, ranges: [],
-    sub: `${text.trim()} (press Enter to copy)`, icon: "=", run: { type: "copy", text: answer },
+    sub: `${text.trim()} (press Enter to copy)`, icon: KIND_ICONS.calc, run: { type: "copy", text: answer },
   };
 }
 

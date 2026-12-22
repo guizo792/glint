@@ -29,7 +29,7 @@ Press `Alt+Space` (you can change this in Settings).
 | `Ctrl+Enter` | Open containing folder |
 | `Ctrl+Shift+Enter` | Run as administrator |
 | `Tab` or `Ctrl+K` | Actions: copy path, open terminal here, properties, pin, hide |
-| `Alt+1` to `Alt+9` | Open that result |
+| `Alt+1` to `Alt+9` | Open that result. Hold `Alt` to see the numbers |
 | `Ctrl+,` | Settings |
 | `Esc` | Back, then close |
 

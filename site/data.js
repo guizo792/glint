@@ -87,6 +87,7 @@ export const FILE_ICONS = {
   cmd: "⚙️", exe: "💠", rs: "🦀", toml: "🧾", html: "🌐", m3u: "🎵",
 };
 export const KIND_ICONS = {
-  command: "⚡", setting: "⚙", window: "▣", clipboard: "📋", calc: "=", web: "🌐",
-  content: "🔎", folder: "📁",
+  // Names of line icons in demo.js, except the folder, which has a real icon in Windows.
+  command: "command", setting: "setting", window: "window", clipboard: "clipboard",
+  calc: "calc", web: "web", content: "content", folder: "📁",
 };
