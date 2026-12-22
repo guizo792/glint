@@ -174,7 +174,7 @@
         <h3>About the Windows warning</h3>
         <p>Glint is a free community project, and code-signing certificates cost money, so the installer is not signed yet. Windows SmartScreen may show “Windows protected your PC”. That means the file is new and unrecognised, not that it was found to be harmful. Choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
         <p>To check that your download is the file that was published, compare its checksum with the one in the release notes:</p>
-        <pre><code>certutil -hashfile Glint_0.1.0_x64-setup.exe SHA256</code></pre>
+        <pre><code>certutil -hashfile Glint_1.0.0_x64-setup.exe SHA256</code></pre>
         <p>Prefer to build it yourself? Everything you run is then built from code you can read. See <a href="https://github.com/guizo792/glint#building">Building</a> in the README.</p>
       </div>
     </section>
@@ -189,7 +189,7 @@
         <details><summary>How much memory does it use?</summary>
           <p>About 100 MB in everyday use on a Windows 11 PC, measured after a search. It draws its window in software inside a single process to avoid the extra GPU process a web view normally starts.</p></details>
         <details><summary>Is it a beta?</summary>
-          <p>It is an early release, version 0.1. It is tested and usable every day, but the settings file and extension interface may still change before 1.0. Bug reports and ideas are very welcome.</p></details>
+          <p>No. Glint 1.0 is tested and usable every day. Bug reports and ideas are very welcome.</p></details>
         <details><summary>What license is it under?</summary>
           <p>MIT or Apache-2.0, at your option.</p></details>
       </div>

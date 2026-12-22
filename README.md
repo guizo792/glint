@@ -15,7 +15,7 @@ Glint is free and open source. Download the installer from the releases page, or
 Each release lists a SHA-256 checksum, so you can confirm the file you downloaded is the one that was published:
 
 ```bash
-certutil -hashfile Glint_0.1.0_x64-setup.exe SHA256
+certutil -hashfile Glint_1.0.0_x64-setup.exe SHA256
 ```
 
 ## Using it
