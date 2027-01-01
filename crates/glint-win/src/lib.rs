@@ -8,6 +8,7 @@ pub mod glass;
 pub mod icons;
 pub mod shell;
 pub mod system;
+mod vivid;
 pub mod windows_list;
 
 pub use windows::core::Error;

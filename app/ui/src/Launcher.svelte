@@ -231,6 +231,17 @@
     tracing = settings.trace;
     api.applyAppearance(settings);
     document.documentElement.dataset.glass = settings.glass;
+    sendGlassTint();
+  }
+
+  /** Windows draws the vivid glass together with its tint, so it needs the color the CSS chose. */
+  function sendGlassTint() {
+    const root = document.documentElement;
+    if (root.dataset.glass !== "vivid") return;
+    // Registered as a color in app.css, so this reads "color(srgb r g b / strength)".
+    const fill = getComputedStyle(root).getPropertyValue("--glass-fill");
+    const tint = fill.match(/-?[\d.]+(e-?\d+)?/g)?.map(Number);
+    if (tint?.length === 4) api.setGlassTint(tint);
   }
 
   onMount(() => {
@@ -259,8 +270,11 @@
       altHeld = false;
     };
     window.addEventListener("blur", onBlur);
+    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+    systemTheme.addEventListener("change", sendGlassTint);
     return () => {
       window.removeEventListener("blur", onBlur);
+      systemTheme.removeEventListener("change", sendGlassTint);
       unlisten.forEach((u) => u.then((f) => f()));
     };
   });

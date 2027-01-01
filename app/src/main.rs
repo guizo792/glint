@@ -304,11 +304,15 @@ fn create_launcher(app: &AppHandle) -> tauri::Result<()> {
     builder.build()?;
     update_glass(app, false);
     let app = app.clone();
-    glass::watch_energy_saver(move |on| update_glass(&app, on));
+    glass::watch_energy_saver(move |on| {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || update_glass(&handle, on));
+    });
     Ok(())
 }
 
 /// Match the glass to energy saver, and tell the page which kind it is now sitting on.
+/// Runs on the main thread, which owns the window.
 fn update_glass(app: &AppHandle, energy_saver: bool) {
     let Some(hwnd) = launcher(app).and_then(|w| w.hwnd().ok()) else {
         return;
@@ -643,6 +647,12 @@ struct Settings {
     glass: &'static str,
 }
 
+/// The page works out the tint from the theme, but vivid glass is drawn with its tint.
+#[tauri::command]
+fn set_glass_tint(app: AppHandle, tint: [f32; 4]) {
+    let _ = app.run_on_main_thread(move || glass::set_tint(tint));
+}
+
 #[tauri::command]
 fn get_settings(state: tauri::State<'_, State>) -> Settings {
     Settings {
@@ -949,6 +959,7 @@ fn main() {
             icon,
             hide_launcher,
             set_height,
+            set_glass_tint,
             get_settings,
             save_settings,
             open_settings,

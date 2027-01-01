@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   icon: vi.fn(),
   hideLauncher: vi.fn(),
   setHeight: vi.fn(),
+  setGlassTint: vi.fn(),
   getSettings: vi.fn(),
   openSettings: vi.fn(),
   applyAppearance: vi.fn(),
@@ -61,7 +62,13 @@ const results = (n: number) =>
 const selectedTitle = () =>
   document.querySelector('li[aria-selected="true"] .title')?.textContent;
 
+let themeChanged: () => void;
+
 beforeEach(() => {
+  window.matchMedia = vi.fn().mockReturnValue({
+    addEventListener: (_: string, listener: () => void) => (themeChanged = listener),
+    removeEventListener: () => {},
+  });
   Element.prototype.scrollIntoView = () => {};
   Object.values(api).forEach((f) => f.mockReset());
   api.icon.mockResolvedValue(null);
@@ -306,16 +313,40 @@ describe("Launcher", () => {
   });
 
   it("follows the kind of glass Windows draws, including changes while running", async () => {
-    for (const glass of ["frosted", "clear", "none"]) {
+    for (const glass of ["vivid", "frosted", "clear", "none"]) {
       api.getSettings.mockResolvedValue({
         config: { language: "en", remember_query_secs: 0 },
         trace: false,
         user_css: "",
         glass,
       });
-      if (glass === "frosted") await setup();
+      if (glass === "vivid") await setup();
       else handlers["config-changed"]({ payload: null });
       await waitFor(() => expect(document.documentElement.dataset.glass).toBe(glass));
     }
+  });
+
+  it("sends Windows the tint for vivid glass, again when the theme's colors change", async () => {
+    const root = document.documentElement;
+    api.getSettings.mockResolvedValue({
+      config: { language: "en", remember_query_secs: 0 },
+      trace: false,
+      user_css: "",
+      glass: "vivid",
+    });
+    root.style.setProperty("--glass-fill", "color(srgb 0.03 0.031 0.04 / 0.67)");
+    await setup();
+    await waitFor(() => expect(api.setGlassTint).toHaveBeenLastCalledWith([0.03, 0.031, 0.04, 0.67]));
+
+    root.style.setProperty("--glass-fill", "color(srgb 0.984 0.984 0.992 / 0.8)");
+    themeChanged();
+    await waitFor(() => expect(api.setGlassTint).toHaveBeenLastCalledWith([0.984, 0.984, 0.992, 0.8]));
+    root.style.removeProperty("--glass-fill");
+  });
+
+  it("leaves the tint alone when the page paints its own background", async () => {
+    await setup();
+    themeChanged();
+    expect(api.setGlassTint).not.toHaveBeenCalled();
   });
 });

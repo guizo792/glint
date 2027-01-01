@@ -93,4 +93,4 @@ Found a bug, a search that missed, or have an idea? [Open an issue](https://gith
 
 ## License
 
-MIT or Apache-2.0, at your option.
+MIT or Apache-2.0, at your option. Third-party notices: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

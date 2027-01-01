@@ -41,7 +41,7 @@ export interface Settings {
   version: string;
   user_css: string;
   trace: boolean;
-  glass: "none" | "clear" | "frosted";
+  glass: "none" | "clear" | "frosted" | "vivid";
 }
 
 export interface Installed {
@@ -62,6 +62,8 @@ export const runItem = (key: string, action: Action, query: string) =>
 export const icon = (key: string) => invoke<string | null>("icon", { key });
 export const hideLauncher = () => invoke<void>("hide_launcher");
 export const setHeight = (height: number) => invoke<void>("set_height", { height });
+/** Red, green, blue and strength, each from 0 to 1. */
+export const setGlassTint = (tint: number[]) => invoke<void>("set_glass_tint", { tint });
 export const getSettings = () => invoke<Settings>("get_settings");
 export const saveSettings = (config: Config) => invoke<void>("save_settings", { config });
 export const openSettings = () => invoke<void>("open_settings");

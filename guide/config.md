@@ -45,7 +45,7 @@ Create `%APPDATA%\Glint\theme.css` to override colors:
 }
 ```
 
-Also available: `--bg-raised`, `--text`, `--text-dim`, `--border`, `--danger`.
+Also available: `--bg-raised`, `--text`, `--text-dim`, `--border`, `--danger`. On glass, the search window uses a tint made from `--bg`.
 
 ## Where data lives
 

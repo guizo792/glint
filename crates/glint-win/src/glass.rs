@@ -1,11 +1,13 @@
 //! What Windows draws behind the see-through search window.
 
+use crate::vivid::Vivid;
+use std::cell::RefCell;
 use std::ffi::c_void;
 use windows::core::GUID;
 use windows::Win32::Foundation::{ERROR_SUCCESS, HANDLE, HWND};
 use windows::Win32::Graphics::Dwm::{
     DwmSetWindowAttribute, DWMSBT_NONE, DWMSBT_TRANSIENTWINDOW, DWMWA_SYSTEMBACKDROP_TYPE,
-    DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DWMWINDOWATTRIBUTE,
+    DWMWA_USE_HOSTBACKDROPBRUSH, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DWMWINDOWATTRIBUTE,
 };
 use windows::Win32::System::Power::{
     PowerSettingRegisterNotification, DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, POWERBROADCAST_SETTING,
@@ -18,8 +20,10 @@ pub enum Glass {
     None,
     /// Whatever is behind shows through sharply.
     Clear,
-    /// Whatever is behind shows through blurred.
+    /// Whatever is behind shows through blurred, with the gray haze Windows adds.
     Frosted,
+    /// Blurred, with its colors boosted. The tint is drawn with it: see `set_tint`.
+    Vivid,
 }
 
 impl Glass {
@@ -28,25 +32,69 @@ impl Glass {
             Glass::None => "none",
             Glass::Clear => "clear",
             Glass::Frosted => "frosted",
+            Glass::Vivid => "vivid",
         }
     }
 }
 
+thread_local! {
+    /// The search window's vivid glass, once it has been shown.
+    static VIVID: RefCell<Option<Vivid>> = const { RefCell::new(None) };
+}
+
 /// Round the window's corners and set what is behind it. The compositor draws the blur, so Glint
 /// needs no GPU process for it. While energy saver is on, Windows accepts a request for blur but
-/// draws flat gray, so the window is left clear instead.
+/// draws flat gray, so the window is left clear instead. Call it on the window's own thread.
 pub fn apply(hwnd: *mut c_void, energy_saver: bool) -> Glass {
     let hwnd = HWND(hwnd);
     let _ = set(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND.0);
-    let (backdrop, glass) = if energy_saver {
-        (DWMSBT_NONE, Glass::Clear)
-    } else {
-        (DWMSBT_TRANSIENTWINDOW, Glass::Frosted)
-    };
-    match set(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, backdrop.0) {
-        Ok(()) => glass,
-        Err(_) => Glass::None,
+    if set(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_NONE.0).is_err() {
+        return Glass::None;
     }
+    if energy_saver {
+        hide_vivid(hwnd);
+        return Glass::Clear;
+    }
+    if show_vivid(hwnd).is_ok() {
+        return Glass::Vivid;
+    }
+    hide_vivid(hwnd);
+    match set(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_TRANSIENTWINDOW.0) {
+        Ok(()) => Glass::Frosted,
+        Err(_) => Glass::Clear,
+    }
+}
+
+/// Color the vivid glass: red, green, blue and how much the tint covers, each from 0 to 1. Does
+/// nothing for other kinds of glass. Call it on the window's own thread.
+pub fn set_tint(tint: [f32; 4]) {
+    VIVID.with_borrow(|vivid| {
+        if let Some(vivid) = vivid {
+            let _ = vivid.set_tint(tint);
+        }
+    });
+}
+
+fn show_vivid(hwnd: HWND) -> windows::core::Result<()> {
+    set(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, 1)?;
+    VIVID.with_borrow_mut(|vivid| match vivid {
+        Some(vivid) => vivid.show(),
+        None => {
+            let new = Vivid::new(hwnd)?;
+            new.show()?;
+            *vivid = Some(new);
+            Ok(())
+        }
+    })
+}
+
+fn hide_vivid(hwnd: HWND) {
+    VIVID.with_borrow(|vivid| {
+        if let Some(vivid) = vivid {
+            let _ = vivid.hide();
+        }
+    });
+    let _ = set(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, 0);
 }
 
 fn set(hwnd: HWND, attribute: DWMWINDOWATTRIBUTE, value: i32) -> windows::core::Result<()> {
