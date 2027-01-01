@@ -6,6 +6,7 @@ pub mod autostart;
 pub mod clipboard;
 pub mod glass;
 pub mod icons;
+pub mod package;
 pub mod shell;
 pub mod system;
 mod vivid;

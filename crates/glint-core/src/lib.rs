@@ -648,11 +648,17 @@ impl Index {
     }
 
     /// Result order: exact names in normal folders, exact names in low-priority folders, other
-    /// matches in normal folders, other matches in low-priority folders.
+    /// matches in normal folders, other matches in low-priority folders. A program's name counts
+    /// as exact without its `.exe`, and wins over other files with the same score.
     fn tiered(&self, id: u32, score: u32, folded_query: &[u8]) -> u32 {
         let low = self.entry_dirs.get()[id as usize] & LOW_PRIORITY_BIT != 0;
-        let exact = self.folded_name(id) == folded_query;
-        score + if low { 0 } else { NORMAL_TIER } + if exact { EXACT_TIER } else { 0 }
+        let name = self.folded_name(id);
+        let program = name.strip_suffix(b".exe");
+        let exact = name == folded_query || program == Some(folded_query);
+        score
+            + if low { 0 } else { NORMAL_TIER }
+            + if exact { EXACT_TIER } else { 0 }
+            + u32::from(program.is_some())
     }
 
     /// 1–2 character queries match huge numbers of names, so skip the fuzzy matcher:
@@ -1020,6 +1026,22 @@ mod tests {
         let hits = ix.search("hosts", 10);
         assert_eq!(names(&ix, &hits)[0], "hosts");
         assert_eq!(names(&ix, &ix.search("host", 10))[0], "hosts_backup.txt");
+    }
+
+    #[test]
+    fn a_program_ranks_above_other_files_with_its_name() {
+        let mut ix = Index::default();
+        let root = ix.add_dir(None, "root");
+        let system = ix.add_low_priority_dir(Some(root), "Windows");
+        for name in ["notepad", "notepad.exe.mui", "notepad.exe"] {
+            ix.push(name, system, Kind::File);
+        }
+        for hits in [ix.search("notepad", 10), ix.search_fuzzy("notepad", 10)] {
+            assert_eq!(
+                names(&ix, &hits),
+                ["notepad.exe", "notepad", "notepad.exe.mui"]
+            );
+        }
     }
 
     #[test]

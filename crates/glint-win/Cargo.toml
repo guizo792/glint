@@ -14,6 +14,8 @@ features = [
   "ApplicationModel",
   "Foundation_Collections",
   "Graphics_Effects",
+  "Storage",
+  "Storage_Search",
   "System",
   "UI_Composition",
   "UI_Composition_Desktop",
