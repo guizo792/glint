@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Template for the Microsoft Store package, not submitted. Replace Identity and
-     PublisherDisplayName with the values from Partner Center. Package it from a folder that
-     holds this file, glint.exe and the logos named below. -->
+<!-- Microsoft Store package, built by scripts/msix.ps1. Identity and PublisherDisplayName must
+     match Product identity in Partner Center. The script fills in Version from
+     app/tauri.conf.json. -->
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
          xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
          IgnorableNamespaces="uap uap5 rescap">
-  <Identity Name="GlintLauncher.LocalTest" Publisher="CN=GlintLocalTest" Version="1.0.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="guizo792.GlintLauncher" Publisher="CN=B028DBF6-C64C-42CF-BDD3-B91CAA2C43DA" Version="0.0.0.0" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>Glint Launcher</DisplayName>
-    <PublisherDisplayName>Glint local test</PublisherDisplayName>
+    <PublisherDisplayName>guizo792</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
   <Dependencies>
