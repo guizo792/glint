@@ -239,7 +239,9 @@ fn register_hotkey(app: &AppHandle, state: &State, hotkey: &str) {
     }
     let failed = error.is_some();
     *state.hotkey_error.write().unwrap() = error;
-    if failed {
+    // On first run there is no config file yet, and the welcome screen shows the error. Opening
+    // Settings too would race with it, and only one of them can win.
+    if failed && state.paths.config().exists() {
         open_settings_window(app, "settings");
     }
 }
