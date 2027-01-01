@@ -149,8 +149,17 @@ function render() {
   const active = menu ? menu.sel : sel;
   if (any) input.setAttribute("aria-activedescendant", `opt-${active}`);
   else input.removeAttribute("aria-activedescendant");
-  list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  revealSelected();
   keepDemoInView();
+}
+
+/** Scrolls the list only: scrollIntoView would also pull the page back up to the demo. */
+function revealSelected() {
+  const li = list.querySelector('[aria-selected="true"]');
+  if (!li) return;
+  const l = list.getBoundingClientRect(), r = li.getBoundingClientRect();
+  if (r.top < l.top) list.scrollTop -= l.top - r.top;
+  else if (r.bottom > l.bottom) list.scrollTop += r.bottom - l.bottom;
 }
 
 /** Once the visitor is typing, make sure the whole demo is on screen, not cut off below the fold. */
@@ -279,7 +288,7 @@ function move(delta) {
   if (!total) return;
   const next = (current().sel + delta + total) % total;
   setSel(next);
-  list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  revealSelected();
 }
 
 input.addEventListener("keydown", (e) => {
