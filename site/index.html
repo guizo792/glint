@@ -67,34 +67,36 @@
     <section class="stage-wrap wrap" id="try" aria-labelledby="try-title">
       <h2 id="try-title" class="sr">Try Glint here</h2>
       <div class="stage">
-        <p class="stage-label" id="stage-label"><span aria-hidden="true">▼</span> <span id="label-text">Live demo: this is playing a few examples. Click the box to type your own.</span></p>
-        <div class="win" id="win" data-state="idle">
-          <div class="bar-in">
-            <input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="list"
-                   aria-autocomplete="list" aria-label="Search apps, files and commands"
-                   placeholder="Search apps, files and commands" autocomplete="off" autocapitalize="off"
-                   autocorrect="off" spellcheck="false" enterkeyhint="go">
-            <button class="gear" id="gear" type="button" aria-label="Settings" aria-haspopup="true"
-                    aria-expanded="false" title="Settings (Ctrl+,)"></button>
-          </div>
-          <div class="pop" id="pop" hidden>
-            <p class="pop-title">Theme</p>
-            <label><input type="radio" name="theme" value="system" checked> Match Windows</label>
-            <label><input type="radio" name="theme" value="light"> Light</label>
-            <label><input type="radio" name="theme" value="dark"> Dark</label>
-            <p class="pop-note">The app also lets you change the hotkey, language and more.</p>
-          </div>
-          <ul class="list" id="list" role="listbox" aria-label="Results" hidden></ul>
-          <div class="empty" id="empty" hidden>No results</div>
-          <div class="foot" id="foot" hidden>
-            <button type="button" data-act="enter"><kbd>Enter</kbd> Open</button>
-            <button type="button" data-act="tab"><kbd>Tab</kbd> <span id="tab-label">Actions</span></button>
-            <button type="button" data-act="esc"><kbd>Esc</kbd> Clear</button>
-            <button type="button" data-act="settings"><kbd>Ctrl+,</kbd> Settings</button>
+        <div class="label-row"><p class="stage-label" id="stage-label"><span aria-hidden="true">▼</span> <span id="label-text">Live demo: this is playing a few examples. Click the box to type your own.</span></p></div>
+        <div class="chips" id="chips" aria-label="Examples to try"></div>
+        <div class="status-row"><p class="status" id="status" role="status" aria-live="polite">Playing a few examples on made-up files. Click the box and type anything to take over.</p></div>
+        <div class="win-slot">
+          <div class="win" id="win" data-state="idle">
+            <div class="bar-in">
+              <input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="list"
+                     aria-autocomplete="list" aria-label="Search apps, files and commands"
+                     placeholder="Search apps, files and commands" autocomplete="off" autocapitalize="off"
+                     autocorrect="off" spellcheck="false" enterkeyhint="go">
+              <button class="gear" id="gear" type="button" aria-label="Settings" aria-haspopup="true"
+                      aria-expanded="false" title="Settings (Ctrl+,)"></button>
+            </div>
+            <div class="pop" id="pop" hidden>
+              <p class="pop-title">Theme</p>
+              <label><input type="radio" name="theme" value="system" checked> Match Windows</label>
+              <label><input type="radio" name="theme" value="light"> Light</label>
+              <label><input type="radio" name="theme" value="dark"> Dark</label>
+              <p class="pop-note">The app also lets you change the hotkey, language and more.</p>
+            </div>
+            <ul class="list" id="list" role="listbox" aria-label="Results" hidden></ul>
+            <div class="empty" id="empty" hidden>No results</div>
+            <div class="foot" id="foot" hidden>
+              <button type="button" data-act="enter"><kbd>Enter</kbd> Open</button>
+              <button type="button" data-act="tab"><kbd>Tab</kbd> <span id="tab-label">Actions</span></button>
+              <button type="button" data-act="esc"><kbd>Esc</kbd> Clear</button>
+              <button type="button" data-act="settings"><kbd>Ctrl+,</kbd> Settings</button>
+            </div>
           </div>
         </div>
-        <div class="status-row"><p class="status" id="status" role="status" aria-live="polite">Playing a few examples on made-up files. Click the box and type anything to take over.</p></div>
-        <div class="chips" id="chips" aria-label="Examples to try"></div>
       </div>
       <noscript>
         <p class="fine center">The live demo needs JavaScript. You can see Glint in action in the <a href="https://github.com/guizo792/glint#readme">README</a>.</p>
