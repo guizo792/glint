@@ -45,7 +45,7 @@ export const ITEMS = [
   file("Documents", "Lease Agreement.pdf"),
   file("Documents\\Taxes", "Tax Return 2025.pdf"),
   file("Documents\\Taxes", "Receipts 2025.xlsx"),
-  file("Downloads", "Glint_1.0.1_x64-setup.exe"),
+  file("Downloads", "Glint_1.0.2_x64-setup.exe"),
   file("Downloads", "wallpaper-purple.png"),
   file("Pictures\\Lisbon", "Lisbon Trip 001.jpg"),
   file("Pictures\\Lisbon", "Lisbon Trip 002.jpg"),
