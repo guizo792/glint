@@ -13,11 +13,20 @@
   "bundle": {
     "active": true,
     "publisher": "guizo792",
+    "copyright": "Copyright (c) 2026 guizo792",
     "targets": ["nsis"],
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
     "resources": { "../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md" },
     "windows": {
-      "nsis": { "installMode": "currentUser", "installerHooks": "./installer-hooks.nsh" }
+      "nsis": {
+        "installMode": "currentUser",
+        "installerHooks": "./installer-hooks.nsh",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "icons/installer-header.bmp",
+        "uninstallerHeaderImage": "icons/installer-header.bmp",
+        "sidebarImage": "icons/installer-sidebar.bmp"
+      }
     }
   }
 }
