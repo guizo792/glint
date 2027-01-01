@@ -13,7 +13,7 @@ use glint_core::store::Store;
 use glint_core::walk::{WalkConfig, DEFAULT_EXCLUDES};
 use glint_ext::{Effect, Host, Installed};
 use glint_win::glass::{self, Glass};
-use glint_win::{apps, autostart, clipboard, icons, shell, windows_list};
+use glint_win::{apps, autostart, clipboard, icons, package, shell, windows_list};
 use serde::Serialize;
 use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
@@ -63,15 +63,20 @@ impl Paths {
                 data_dir: dir.into(),
             };
         }
-        let under = |var: &str| {
-            std::env::var(var)
+        let private = package::local_cache();
+        let under = |var: &str, private_name: &str| {
+            let usual = std::env::var(var)
                 .map(PathBuf::from)
                 .unwrap_or_else(|_| std::env::temp_dir())
-                .join("Glint")
+                .join("Glint");
+            match &private {
+                Some(dir) => package::real_folder(dir.join(private_name).join("Glint"), usual),
+                None => usual,
+            }
         };
         Paths {
-            config_dir: under("APPDATA"),
-            data_dir: under("LOCALAPPDATA"),
+            config_dir: under("APPDATA", "Roaming"),
+            data_dir: under("LOCALAPPDATA", "Local"),
         }
     }
     fn config(&self) -> PathBuf {
@@ -700,7 +705,7 @@ fn open_config_file(state: tauri::State<'_, State>) -> Result<(), String> {
     if !path.exists() {
         Config::default().save(&path).map_err(|e| e.to_string())?;
     }
-    shell::open(&path.display().to_string()).map_err(|e| e.message())
+    shell::open_text(&path).map_err(|e| e.message())
 }
 
 #[tauri::command]

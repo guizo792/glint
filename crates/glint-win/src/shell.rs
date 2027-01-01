@@ -6,7 +6,8 @@ use std::path::Path;
 use std::process::Command;
 use windows::core::{Result, PCWSTR};
 use windows::Win32::UI::Shell::{
-    ShellExecuteExW, SEE_MASK_INVOKEIDLIST, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW,
+    AssocQueryStringW, ShellExecuteExW, ASSOCF_INIT_IGNOREUNKNOWN, ASSOCSTR_PROGID,
+    SEE_MASK_INVOKEIDLIST, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW,
 };
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
@@ -31,6 +32,34 @@ fn execute(verb: Option<&str>, file: &str, extra_mask: u32) -> Result<()> {
 /// Open a file, folder, URL or `shell:` path with its default handler.
 pub fn open(target: &str) -> Result<()> {
     execute(None, target, 0)
+}
+
+/// Open a text file with its default program, or in Notepad when its type has none. Windows
+/// would otherwise ask the user to pick a program.
+pub fn open_text(path: &Path) -> Result<()> {
+    let extension = path.extension().unwrap_or_default().to_string_lossy();
+    if has_default_program(&format!(".{extension}")) {
+        return open(&path.display().to_string());
+    }
+    Command::new("notepad").arg(path).spawn()?;
+    Ok(())
+}
+
+fn has_default_program(extension: &str) -> bool {
+    let extension = wide(extension);
+    let mut len = 0;
+    // SAFETY: the string outlives the call, and no buffer only asks for the size.
+    unsafe {
+        AssocQueryStringW(
+            ASSOCF_INIT_IGNOREUNKNOWN,
+            ASSOCSTR_PROGID,
+            PCWSTR(extension.as_ptr()),
+            PCWSTR::null(),
+            None,
+            &mut len,
+        )
+    }
+    .is_ok()
 }
 
 /// Open elevated. Windows shows its own consent prompt.
@@ -67,6 +96,12 @@ pub fn terminal_here(dir: &Path) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn knows_which_file_types_have_a_default_program() {
+        assert!(has_default_program(".txt"));
+        assert!(!has_default_program(".glint-no-such-type"));
+    }
 
     #[test]
     fn opens_a_script_whose_name_contains_shell_metacharacters() {
