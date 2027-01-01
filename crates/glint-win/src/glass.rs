@@ -7,7 +7,8 @@ use windows::core::GUID;
 use windows::Win32::Foundation::{ERROR_SUCCESS, HANDLE, HWND};
 use windows::Win32::Graphics::Dwm::{
     DwmSetWindowAttribute, DWMSBT_NONE, DWMSBT_TRANSIENTWINDOW, DWMWA_SYSTEMBACKDROP_TYPE,
-    DWMWA_USE_HOSTBACKDROPBRUSH, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DWMWINDOWATTRIBUTE,
+    DWMWA_TRANSITIONS_FORCEDISABLED, DWMWA_USE_HOSTBACKDROPBRUSH, DWMWA_WINDOW_CORNER_PREFERENCE,
+    DWMWCP_ROUND, DWMWINDOWATTRIBUTE,
 };
 use windows::Win32::System::Power::{
     PowerSettingRegisterNotification, DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, POWERBROADCAST_SETTING,
@@ -77,6 +78,8 @@ pub fn set_tint(tint: [f32; 4]) {
 
 fn show_vivid(hwnd: HWND) -> windows::core::Result<()> {
     set(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, 1)?;
+    // Windows draws no live backdrop while it fades a window in, so the glass would open dark.
+    set(hwnd, DWMWA_TRANSITIONS_FORCEDISABLED, 1)?;
     VIVID.with_borrow_mut(|vivid| match vivid {
         Some(vivid) => vivid.show(),
         None => {
@@ -95,6 +98,7 @@ fn hide_vivid(hwnd: HWND) {
         }
     });
     let _ = set(hwnd, DWMWA_USE_HOSTBACKDROPBRUSH, 0);
+    let _ = set(hwnd, DWMWA_TRANSITIONS_FORCEDISABLED, 0);
 }
 
 fn set(hwnd: HWND, attribute: DWMWINDOWATTRIBUTE, value: i32) -> windows::core::Result<()> {
