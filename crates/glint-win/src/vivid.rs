@@ -5,7 +5,8 @@
 //! from Reach, https://github.com/aymanervn/reach. See THIRD-PARTY-NOTICES.md.
 
 use std::cell::RefCell;
-use windows::core::{implement, Interface, Result, GUID, HSTRING, PCWSTR};
+use std::ffi::c_void;
+use windows::core::{implement, s, w, Interface, Result, BOOL, GUID, HSTRING, PCWSTR};
 use windows::Foundation::{IPropertyValue, PropertyValue};
 use windows::Graphics::Effects::{
     IGraphicsEffect, IGraphicsEffectSource, IGraphicsEffectSource_Impl, IGraphicsEffect_Impl,
@@ -18,6 +19,7 @@ use windows::Win32::Graphics::Direct2D::Common::{
 use windows::Win32::Graphics::Direct2D::{
     CLSID_D2D1ColorMatrix, CLSID_D2D1GaussianBlur, D2D1_GAUSSIANBLUR_OPTIMIZATION_BALANCED,
 };
+use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
 use windows::Win32::System::WinRT::Graphics::Direct2D::{
     IGraphicsEffectD2D1Interop, IGraphicsEffectD2D1Interop_Impl, GRAPHICS_EFFECT_PROPERTY_MAPPING,
@@ -39,6 +41,7 @@ const EXTRA_BLUR: f32 = 1.5;
 
 /// The glass of one window. Use it only on the thread that created it.
 pub struct Vivid {
+    hwnd: HWND,
     target: DesktopWindowTarget,
     root: ContainerVisual,
     tint: CompositionColorBrush,
@@ -87,6 +90,7 @@ impl Vivid {
             root.Children()?.InsertAtTop(visual)?;
         }
         Ok(Vivid {
+            hwnd,
             target,
             root,
             tint,
@@ -100,12 +104,15 @@ impl Vivid {
     }
 
     pub fn hide(&self) -> Result<()> {
+        set_underlay(self.hwnd, None);
         self.target.SetRoot(None)
     }
 
     /// Red, green, blue and how much the tint covers, each from 0 to 1.
     pub fn set_tint(&self, [r, g, b, strength]: [f32; 4]) -> Result<()> {
         let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+        let under = [r, g, b, strength].map(byte);
+        set_underlay(self.hwnd, Some(under));
         self.tint.SetColor(Color {
             A: 255,
             R: byte(r),
@@ -113,6 +120,57 @@ impl Vivid {
             B: byte(b),
         })?;
         self.backdrop.SetOpacity(1.0 - strength.clamp(0.0, 1.0))
+    }
+}
+
+/// Have Windows draw tinted blur under the glass, or stop. When the window grows, the glass fills
+/// the new part a frame or two late, and without this the bare desktop flashes there. Windows
+/// resizes the underlay together with the window. The color is red, green, blue and opacity.
+///
+/// The call is undocumented (the documented backdrops have a fixed tint, which still flashes), so
+/// it is looked up at run time. Where it is missing or refused, only the cover is lost.
+fn set_underlay(hwnd: HWND, color: Option<[u8; 4]>) {
+    #[repr(C)]
+    struct Accent {
+        state: u32,
+        flags: u32,
+        color: u32,
+        animation: u32,
+    }
+    #[repr(C)]
+    struct Attribute {
+        id: u32,
+        data: *mut c_void,
+        size: usize,
+    }
+    type SetAttribute = unsafe extern "system" fn(HWND, *mut Attribute) -> BOOL;
+    const ACCENT_POLICY: u32 = 19;
+    const DISABLED: u32 = 0;
+    const ACRYLIC_BLUR: u32 = 4;
+    const USE_COLOR: u32 = 2;
+
+    let mut accent = Accent {
+        state: color.map_or(DISABLED, |_| ACRYLIC_BLUR),
+        flags: USE_COLOR,
+        color: u32::from_le_bytes(color.unwrap_or_default()),
+        animation: 0,
+    };
+    let mut attribute = Attribute {
+        id: ACCENT_POLICY,
+        data: (&raw mut accent).cast(),
+        size: std::mem::size_of::<Accent>(),
+    };
+    // SAFETY: user32 is loaded for as long as the process has windows, the signature is the one
+    // Windows has used since version 10, and both structs outlive the call.
+    unsafe {
+        let Ok(user32) = GetModuleHandleW(w!("user32.dll")) else {
+            return;
+        };
+        if let Some(found) = GetProcAddress(user32, s!("SetWindowCompositionAttribute")) {
+            let set =
+                std::mem::transmute::<unsafe extern "system" fn() -> isize, SetAttribute>(found);
+            let _ = set(hwnd, &mut attribute);
+        }
     }
 }
 
