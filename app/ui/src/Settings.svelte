@@ -24,7 +24,6 @@
     config = loaded.config;
     roots = loaded.config.extra_roots.join("\n");
     excludes = loaded.config.extra_excludes.join("\n");
-    if (welcome) config.autostart = true;
     extensions = await api.listExtensions();
   }
 

@@ -1,8 +1,11 @@
-"""Draws the Glint icon (a four-point spark) and the installer artwork into app/icons. Needs Pillow."""
+"""Draws the Glint icon (a four-point spark) and the installer artwork into app/icons, and the
+Store package's logos into packaging/msix/Assets. Needs Pillow."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
-OUT = Path(__file__).resolve().parent.parent / "app" / "icons"
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "app" / "icons"
+STORE = ROOT / "packaging" / "msix" / "Assets"
 SCALE = 4
 NIGHT = (29, 31, 44)
 GOLD = (255, 205, 96)
@@ -60,3 +63,18 @@ draw(256).save(OUT / "icon.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), 
 # NSIS only takes BMP. Its slots are 164x314 and 150x57; twice that stays sharp on scaled displays.
 installer_sidebar(328, 628).save(OUT / "installer-sidebar.bmp")
 installer_header(300, 114).save(OUT / "installer-header.bmp")
+
+# Windows picks the file that fits the display scale or icon size from these name suffixes.
+STORE.mkdir(parents=True, exist_ok=True)
+for scale in (100, 200, 400):
+    draw(50 * scale // 100).save(STORE / f"StoreLogo.scale-{scale}.png")
+    draw(44 * scale // 100).save(STORE / f"Square44x44Logo.scale-{scale}.png")
+    # The tile has a margin around the icon.
+    tile = Image.new("RGBA", (150 * scale // 100,) * 2, (0, 0, 0, 0))
+    icon = draw(96 * scale // 100)
+    tile.paste(icon, ((tile.width - icon.width) // 2,) * 2)
+    tile.save(STORE / f"Square150x150Logo.scale-{scale}.png")
+# "Unplated" stops Windows drawing its own square behind the icon in the taskbar and Start.
+for size in (16, 24, 32, 48, 256):
+    for form in ("unplated", "lightunplated"):
+        draw(size).save(STORE / f"Square44x44Logo.targetsize-{size}_altform-{form}.png")
